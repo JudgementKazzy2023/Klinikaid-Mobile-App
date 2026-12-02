@@ -27,6 +27,11 @@ enum SignUpOutcome {
 const kSignUpNoSessionMessage =
     'Registration is not complete. Please contact reception to finish setting up your patient record.';
 
+/// Shown on the login page after "Back to Registration" when the server kept
+/// the account it already counts as verified.
+const kRegistrationKeptMessage =
+    'Registration cancelled. Your account was kept, so you cannot register this email again. Sign in with the same email and password to finish.';
+
 /// Shown for [SignUpOutcome.setupIncomplete].
 const kSignUpSetupIncompleteMessage =
     'Your account was created, but setup did not finish. Sign in with the same email and password to finish setting up.';

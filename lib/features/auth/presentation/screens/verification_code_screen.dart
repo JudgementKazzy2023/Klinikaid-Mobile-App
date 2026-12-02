@@ -108,8 +108,9 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Cancel Registration?'),
         content: const Text(
-          'Going back will cancel your registration and delete this unverified account. '
-          'You will need to register again. Are you sure you want to proceed?',
+          'Going back will cancel your registration and sign you out. '
+          'If the account cannot be removed, sign in later with the same email and password to finish. '
+          'Are you sure you want to proceed?',
         ),
         actions: [
           TextButton(
@@ -126,11 +127,9 @@ class _VerificationCodeScreenState extends State<VerificationCodeScreen> {
     );
 
     if (confirm == true && mounted) {
-      final success = await authProvider.restartVerification();
-      if (success && mounted) {
-        // Redirection to RegisterScreen/LoginScreen is handled by GoRouter
-        context.go('/register');
-      }
+      final deleted = await authProvider.restartVerification();
+      // A kept account can only be finished by signing in.
+      if (mounted) context.go(deleted ? '/register' : '/login');
     }
   }
 

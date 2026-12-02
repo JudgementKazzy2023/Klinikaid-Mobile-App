@@ -208,10 +208,13 @@ class FakeVerificationService implements VerificationService {
   bool deletePendingUserCalled = false;
   bool sendFails = false;
 
+  /// The server refuses to delete an account it already counts as verified.
+  bool deleteRefused = false;
+
   @override
   Future<bool> deletePendingUser() async {
     deletePendingUserCalled = true;
-    return true;
+    return !deleteRefused;
   }
 
   @override
@@ -765,6 +768,43 @@ void main() {
       expect(provider.needsEmailCode, false);
       expect(prefs.getBool('signup_code_pending_auth-user-1'), isNull);
     });
+
+    for (final refused in [true, false]) {
+      test('back to registration signs out when the server ${refused ? 'keeps' : 'deletes'} the account', () async {
+        SharedPreferences.setMockInitialValues({});
+        final auth = MockGoTrueClient();
+        final verificationService = FakeVerificationService()..deleteRefused = refused;
+        final provider = buildProvider(
+          auth: auth,
+          patientsRepo: ThrowingPatientsRepository(),
+          verificationService: verificationService,
+          provisioningService: MockPatientProvisioningService()..patient = patient(),
+        );
+        expect(
+          await provider.signUp(
+            email: 'jane@example.com',
+            password: 'Password123!',
+            firstName: 'Jane',
+            lastName: 'Patient',
+            dateOfBirth: DateTime(1990, 1, 1),
+            gender: Gender.female,
+            contactNumber: '09123456789',
+            address: '123 Test St',
+          ),
+          SignUpOutcome.registered,
+        );
+
+        final deleted = await provider.restartVerification();
+        await pumpEventQueue();
+
+        expect(deleted, !refused);
+        expect(verificationService.deletePendingUserCalled, true);
+        expect(auth.signOutCalled, true);
+        expect(provider.isAuthenticated, false);
+        expect(provider.isLoading, false);
+        expect(provider.errorMessage, refused ? kRegistrationKeptMessage : isNull);
+      });
+    }
 
     test('a verification code that fails to send after provisioning says to sign in', () async {
       final auth = MockGoTrueClient();
