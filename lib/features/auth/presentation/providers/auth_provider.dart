@@ -1306,25 +1306,24 @@ class AuthProvider extends ChangeNotifier implements PermissionSource {
     }
   }
 
-  /// Cancels registration, deletes pending unverified user, signs out, and resets state.
+  /// Cancels registration: deletes the pending unverified user when the
+  /// server allows it, signs out, and resets state. Returns whether the
+  /// account was deleted; when it was kept, [errorMessage] says how to finish.
   Future<bool> restartVerification() async {
     _isLoading = true;
     notifyListeners();
 
+    // The server refuses to delete an address it already counts as verified,
+    // which includes every auto-confirmed mobile sign-up. The patient is
+    // signed out either way, so going back never leaves them stuck here.
     final deleted = await _verificationService.deletePendingUser();
-    if (!deleted) {
-      _errorMessage = 'Failed to cancel registration. Please try again.';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-
     await signOut();
     _verificationState = VerificationState(status: VerificationStatus.idle);
-    _errorMessage = null;
+    // After signOut, whose identity reset clears the error.
+    _errorMessage = deleted ? null : kRegistrationKeptMessage;
     _isLoading = false;
     notifyListeners();
-    return true;
+    return deleted;
   }
 
   /// Changes the authenticated user's password after reauthentication.
